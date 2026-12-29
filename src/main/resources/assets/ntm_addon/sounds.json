@@ -1,0 +1,10 @@
+{
+  "neutron_spinning": {
+    "category": "ambient",
+    "sounds": ["ntm_addon:neutron_spinning"]
+  },
+  "tinnitus": {
+    "category": "ambient",
+    "sounds": ["ntm_addon:tinnitus"]
+  }
+}

@@ -1,0 +1,85 @@
+buildscript {
+    repositories {
+        maven { url = 'https://maven.ntmr.dev/proxy/' }
+        maven { url = 'https://maven.minecraftforge.net/' }
+        maven { url = 'https://plugins.gradle.org/m2' }
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.anatawa12.forge:ForgeGradle:1.2-1.0.12'
+    }
+}
+
+apply plugin: 'forge'
+
+repositories {
+    maven { url = 'https://maven.ntmr.dev/proxy/' }
+}
+
+version = project.mod_version
+group = project.mod_group
+archivesBaseName = project.mod_id
+
+sourceCompatibility = JavaVersion.VERSION_1_6
+targetCompatibility = JavaVersion.VERSION_1_6
+
+minecraft {
+    version = project.minecraft_version + '-' + project.forge_version
+    runDir = 'run'
+    replace '@VERSION@', project.mod_version
+    replace '@MCVERSION@', project.minecraft_version
+}
+
+processResources {
+    from(files('LICENSE', 'LICENSE.LESSER')) { into 'META-INF' }
+    inputs.property 'version', project.mod_version
+    inputs.property 'mcversion', project.minecraft_version
+    from(sourceSets.main.resources.srcDirs) {
+        include 'mcmod.info'
+        expand 'version': project.mod_version, 'mcversion': project.minecraft_version
+    }
+    from(sourceSets.main.resources.srcDirs) {
+        exclude 'mcmod.info'
+    }
+}
+
+// Install only the finished, reobfuscated addon. Never sync the entire mods folder.
+build.doLast {
+    def local = file('local.properties')
+    if (!local.isFile()) return
+    def config = new Properties()
+    local.withInputStream { config.load(it) }
+    if (!config.modsDir) return
+    def mods = file(config.modsDir)
+    if (!mods.isDirectory()) {
+        logger.lifecycle("Mods folder not found, skipping local install.")
+        return
+    }
+
+    def source = jar.archivePath
+    def isAddon = { File candidate ->
+        new java.util.jar.JarFile(candidate).withCloseable { archive ->
+            def info = archive.getJarEntry('mcmod.info')
+            if (!info || !archive.getJarEntry('com/example/ntmaddon/NTMAddon.class')) return false
+            def metadata = new groovy.json.JsonSlurper().parse(archive.getInputStream(info))
+            metadata.size() == 1 && metadata[0].modid == project.mod_id
+        }
+    }
+    if (!isAddon(source)) throw new GradleException("Unexpected addon artifact: $source")
+    def installed = mods.listFiles().findAll { f ->
+        f.isFile() && f.name.startsWith(project.mod_id + '-') && f.name.endsWith('.jar') && isAddon(f)
+    }
+    if (installed.size() > 1) throw new GradleException("Multiple NTM Addon jars in $mods")
+    def target = installed ? installed.first() : new File(mods, source.name)
+    if (!installed && target.exists()) throw new GradleException("Refusing to overwrite an unrelated file: $target")
+
+    def staged = java.nio.file.Files.createTempFile(mods.toPath(), 'ntm_addon-', '.tmp')
+    try {
+        java.nio.file.Files.copy(source.toPath(), staged, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        java.nio.file.Files.move(staged, target.toPath(), java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        logger.lifecycle("Installed NTM Addon at $target")
+    } finally {
+        java.nio.file.Files.deleteIfExists(staged)
+    }
+}

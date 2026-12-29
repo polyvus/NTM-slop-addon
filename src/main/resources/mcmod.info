@@ -1,0 +1,16 @@
+[
+  {
+    "modid": "ntm_addon",
+    "name": "NTM Addon",
+    "description": "Dud repair and flare deliveries for HBM's Nuclear Tech Mod.",
+    "version": "${version}",
+    "mcversion": "${mcversion}",
+    "url": "",
+    "updateUrl": "",
+    "authorList": [],
+    "credits": "",
+    "logoFile": "",
+    "screenshots": [],
+    "dependencies": ["required-after:Forge"]
+  }
+]
