@@ -2,7 +2,8 @@
 
 ## Disclaimer!
 
-This addon has AI code in it. No one that contributed any assets “for” this addon has anything to do with the AI usage, to my knowledge, this is a silly project that I made because I wanted to test some things out.
+This addon has AI code in it. No one that contributed any assets “for” this addon has anything to do with the AI usage, to my knowledge.
+This is just a silly project that I made because I wanted to test some things out that bob wouldn't add.
 
 ## Credit for Assets
 
