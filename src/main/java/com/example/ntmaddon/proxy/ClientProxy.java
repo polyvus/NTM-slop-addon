@@ -8,6 +8,8 @@ import com.example.ntmaddon.client.DudRepairOverlay;
 import com.example.ntmaddon.client.DudFlareReload;
 import com.example.ntmaddon.client.CelestialRenderer;
 import com.example.ntmaddon.client.RenderStar;
+import com.example.ntmaddon.client.RenderWormhole;
+import com.example.ntmaddon.entity.EntityWormhole;
 import com.example.ntmaddon.client.StarEffects;
 import com.example.ntmaddon.entity.EntityStar;
 import com.example.ntmaddon.entity.EntityDudDeliveryPlane;
@@ -27,14 +29,21 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.creativetab.CreativeTabs;
 
 public class ClientProxy extends CommonProxy {
+    @Override public Object getClientGuiElement(int id, net.minecraft.entity.player.EntityPlayer player,
+                                                net.minecraft.world.World world, int x, int y, int z) {
+        return id == 0 ? new com.example.ntmaddon.client.RadiusScreen(player) : null;
+    }
+
     private static void assignCreativeTabs() {
         ItemRegistry.star.setCreativeTab(CreativeTabs.tabMisc);
+        ItemRegistry.wormholeWand.setCreativeTab(CreativeTabs.tabMisc);
         if (!cpw.mods.fml.common.Loader.isModLoaded("hbm")) return;
         try {
             Class<?> tabs = Class.forName("com.hbm.main.MainRegistry");
             BlockRegistry.repairedDud.setCreativeTab((CreativeTabs) tabs.getField("nukeTab").get(null));
             ItemRegistry.dudDeliveryAmmo.setCreativeTab((CreativeTabs) tabs.getField("weaponTab").get(null));
             ItemRegistry.star.setCreativeTab((CreativeTabs) tabs.getField("controlTab").get(null));
+            ItemRegistry.wormholeWand.setCreativeTab(ItemRegistry.star.getCreativeTab());
             ItemRegistry.starDetonator.setCreativeTab(ItemRegistry.star.getCreativeTab());
         } catch (ReflectiveOperationException ex) {
             cpw.mods.fml.common.FMLLog.warning("[NTM Addon] Cannot resolve HBM creative tabs: %s", ex);
@@ -55,8 +64,15 @@ public class ClientProxy extends CommonProxy {
         }
     }
 
+    private final com.example.ntmaddon.client.PortalCamera camera = new com.example.ntmaddon.client.PortalCamera();
+
+    @Override public void transit(com.example.ntmaddon.entity.PortalTransit message) {
+        camera.accept(message);
+    }
+
     @Override
     public void preInit() {
+        FMLCommonHandler.instance().bus().register(camera);
         super.preInit();
         // Register renderers and client-only handlers here.
         try {
@@ -71,10 +87,12 @@ public class ClientProxy extends CommonProxy {
         RenderingRegistry.registerEntityRenderingHandler(EntityDudPayload.class,
                 new RenderDudPayload());
         MinecraftForge.EVENT_BUS.register(new DudRepairOverlay());
+        MinecraftForge.EVENT_BUS.register(new com.example.ntmaddon.client.WandControls());
         StarEffects effects = new StarEffects();
         MinecraftForge.EVENT_BUS.register(effects);
         FMLCommonHandler.instance().bus().register(effects);
         RenderingRegistry.registerEntityRenderingHandler(EntityStar.class, new RenderStar());
+        RenderingRegistry.registerEntityRenderingHandler(EntityWormhole.class, new RenderWormhole());
     }
 
     @Override

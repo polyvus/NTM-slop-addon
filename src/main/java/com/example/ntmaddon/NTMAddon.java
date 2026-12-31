@@ -37,6 +37,9 @@ public final class NTMAddon {
         BlockRegistry.register();
         TileEntityRegistry.register();
         EntityRegistry.register();
+        cpw.mods.fml.common.network.NetworkRegistry.INSTANCE.registerGuiHandler(this, proxy);
+        com.example.ntmaddon.item.WormholeScroll.register();
+        com.example.ntmaddon.entity.WormholeChunks.register();
         proxy.preInit();
     }
 

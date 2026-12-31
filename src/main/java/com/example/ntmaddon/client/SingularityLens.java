@@ -40,6 +40,10 @@ final class SingularityLens {
         capture(radius, reach, 32, false);
     }
 
+    void captureWormhole(float radius) {
+        capture(radius, 1.65F, 10, false);
+    }
+
     void captureNova(float radius) {
         capture(radius * 1.18F, 1F, 16, true);
     }

@@ -67,6 +67,7 @@ public abstract class CelestialRenderer extends Render {
         // Compose far to near so each lens captures the scene behind it.
         @SubscribeEvent(priority = EventPriority.LOWEST)
         public void renderLast(RenderWorldLastEvent event) {
+            LiveWormholeView.beginFrame(event.partialTicks);
             if (pending.isEmpty()) return;
             try {
                 if (pending.size() > 1) Collections.sort(pending);
@@ -82,13 +83,18 @@ public abstract class CelestialRenderer extends Render {
 
         @SubscribeEvent
         public void onWorldUnload(WorldEvent.Unload event) {
-            if (event.world.isRemote) pending.clear();
+            if (event.world.isRemote) {
+                pending.clear();
+                WormholeView.release();
+                LiveWormholeView.release();
+            }
         }
 
         @Override public void onResourceManagerReload(IResourceManager resources) {
             pending.clear();
             RenderSingularity.release();
             RenderStar.release();
+            RenderWormhole.release();
         }
     }
 
@@ -106,14 +112,14 @@ public abstract class CelestialRenderer extends Render {
     }
 
     protected final void submit(Entity entity, double x, double y, double z, float partialTicks) {
-        if (MinecraftForgeClient.getRenderPass() < 0) {
+        if (LiveWormholeView.active() || MinecraftForgeClient.getRenderPass() < 0) {
             draw(entity, x, y, z, partialTicks);
         } else {
             pending.add(new PendingDraw(this, entity, x, y, z));
         }
     }
 
-    private void draw(Entity entity, double x, double y, double z, float partialTicks) {
+    protected final void draw(Entity entity, double x, double y, double z, float partialTicks) {
         int previous = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
         GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
         GL11.glPushMatrix();
